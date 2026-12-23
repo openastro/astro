@@ -107,7 +107,6 @@ Vector6 convertCartesianToKeplerianElements(
     const Real velocityNormSquared = velocity[0] * velocity[0]
                                      + velocity[1] * velocity[1]
                                      + velocity[2] * velocity[2];
-    const Real velocityNorm = std::sqrt(velocityNormSquared);
 
     // Angular momentum
     const Vector angularMomentum
@@ -131,8 +130,6 @@ Vector6 convertCartesianToKeplerianElements(
                                      + position[1] * velocity[1]
                                      + position[2] * velocity[2];
 
-    const Real positionDotVelocityScaled = positionDotVelocity / gravitationalParameter;
-
     const Vector eccentricityVector
     = Vector({eccentricityVectorFirsTermMultiplier * position[0]
                 - positionDotVelocity * gravitationalParameterInverse * velocity[0],
@@ -152,22 +149,15 @@ Vector6 convertCartesianToKeplerianElements(
     const Real specificTotalEnergy
         = 0.5 * velocityNormSquared - gravitationalParameter / positionNorm;
 
-    // Semi-major axis
-    Real semiMajorAxis = std::numeric_limits<Real>::quiet_NaN();
-    Real semiLatusRectum = std::numeric_limits<Real>::quiet_NaN();
+    // Semi-major axis (negative for hyperbolic orbits), or semi-latus rectum for parabolic orbits
     if (std::fabs(eccentricity - 1.0) > tolerance)
     {
-        semiMajorAxis = -0.5 * gravitationalParameter / specificTotalEnergy;
-        semiLatusRectum = semiMajorAxis * (1.0 - eccentricityNormSquared);
-        keplerianElements[0] = semiMajorAxis;
+        keplerianElements[0] = -0.5 * gravitationalParameter / specificTotalEnergy;
     }
     else
     {
-        semiMajorAxis = std::numeric_limits<Real>::infinity();
-        semiLatusRectum = angularMomentumNormSquared * gravitationalParameterInverse;
-        keplerianElements[0] = semiLatusRectum;
+        keplerianElements[0] = angularMomentumNormSquared * gravitationalParameterInverse;
     }
-    assert(semiMajorAxis > 0.0);
 
     // Inclination
     const Real inclination = std::acos(angularMomentumUnitVector[2]);
@@ -464,12 +454,8 @@ Real convertTrueAnomalyToHyperbolicEccentricAnomaly(const Real trueAnomaly,
         = (std::cos(trueAnomaly) + eccentricity) / (1.0 + std::cos(trueAnomaly));
 
     // Return hyperbolic eccentric anomaly.
-    // The inverse hyperbolic tangent is computed here manually, since the atanh() function is not
-    // available in older C++ compilers.
-    const Real angle
-        = hyperbolicSineOfHyperbolicEccentricAnomaly
-          / hyperbolicCosineOfHyperbolicEccentricAnomaly;
-    return 0.5 * (std::log(1.0 + angle) - std::log(1.0 - angle));
+    return std::atanh(hyperbolicSineOfHyperbolicEccentricAnomaly
+                      / hyperbolicCosineOfHyperbolicEccentricAnomaly);
 }
 
 //! Convert true anomaly to eccentric anomaly.
