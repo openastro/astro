@@ -729,6 +729,33 @@ TEST_CASE("Convert elliptical mean anomaly to eccentric anomaly for elliptical o
                             10.0 * std::numeric_limits<Real>::epsilon()));
         }
     }
+
+    SECTION("Test full range of eccentric anomalies against Kepler's equation")
+    {
+        // The mean anomaly is computed from a known eccentric anomaly with Kepler's equation, so no
+        // external benchmark data is needed. The range covers mean anomalies above pi, where the
+        // Newton-Raphson steps increase the eccentric anomaly.
+        const Real eccentricities[6] = {0.0, 0.01, 0.1, 0.5, 0.9, 0.99};
+        const int numberOfSteps = 360;
+
+        for (unsigned int i = 0; i < 6; ++i)
+        {
+            for (int j = 1; j < numberOfSteps; ++j)
+            {
+                const Real expectedEccentricAnomaly = 2.0 * pi * j / numberOfSteps;
+                const Real ellipticalMeanAnomaly
+                    = expectedEccentricAnomaly
+                      - eccentricities[i] * std::sin(expectedEccentricAnomaly);
+
+                const Real computedEccentricAnomaly
+                    = convertEllipticalMeanAnomalyToEccentricAnomaly<Real, Integer>(
+                        eccentricities[i], ellipticalMeanAnomaly);
+
+                REQUIRE(computedEccentricAnomaly
+                            == Catch::Approx(expectedEccentricAnomaly).epsilon(1.0e-12));
+            }
+        }
+    }
 }
 
 } // namespace tests

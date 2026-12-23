@@ -771,6 +771,11 @@ Real computeFirstDerivativeEllipticalKeplerFunction(const Real eccentricAnomaly,
  *
  * Also, note that the mean anomaly is automatically transformed to fit within the 0 to 2.0pi range.
  *
+ * The root-finding tolerance applies to the magnitude of the last Newton-Raphson step. It should
+ * stay well above the rounding error of the eccentric anomaly (a few times machine epsilon), since
+ * the step may never fall below a smaller tolerance. Convergence is quadratic, so the error that
+ * remains after the last step is much smaller than the tolerance.
+ *
  * @sa computeEllipticalKeplerFunction, computeFirstDerivativeEllipticalKeplerFunction
  * @tparam    Real                  Real number type
  * @tparam    Integer               Integer type
@@ -784,7 +789,7 @@ template <typename Real, typename Integer>
 Real convertEllipticalMeanAnomalyToEccentricAnomaly(
     const Real      eccentricity,
     const Real      meanAnomaly,
-    const Real      rootFindingTolerance = 1.0e-3 * std::numeric_limits<Real>::epsilon(),
+    const Real      rootFindingTolerance = 1.0e4 * std::numeric_limits<Real>::epsilon(),
     const Integer   maximumIterations = 100)
 {
     assert(eccentricity >= 0.0 && eccentricity < (1.0 - 1.0e-11));
@@ -838,7 +843,7 @@ Real convertEllipticalMeanAnomalyToEccentricAnomaly(
 
         eccentricAnomaly = nextEccentricAnomaly;
 
-        if (eccentricAnomalyDifference < rootFindingTolerance)
+        if (std::fabs(eccentricAnomalyDifference) < rootFindingTolerance)
         {
             break;
         }
