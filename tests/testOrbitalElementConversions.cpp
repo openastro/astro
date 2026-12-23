@@ -142,6 +142,34 @@ TEST_CASE("Convert Cartesian elements to Keplerian elements",
         REQUIRE(keplerianElements[5] == Catch::Approx(result[5]).epsilon(1.0e-15));
     }
 
+    SECTION("Test hyperbolic orbit around the Earth")
+    {
+        // The Cartesian elements are computed from the expected Keplerian elements. The semi-major
+        // axis of a hyperbolic orbit is negative.
+        const Real earthGravitationalParameter = 3.986004418e14;
+
+        Vector expectedKeplerianElements(6);
+        expectedKeplerianElements[semiMajorAxisIndex]            = -1.5e7;
+        expectedKeplerianElements[eccentricityIndex]             = 1.6;
+        expectedKeplerianElements[inclinationIndex]              = 0.7;
+        expectedKeplerianElements[argumentOfPeriapsisIndex]      = 1.1;
+        expectedKeplerianElements[longitudeOfAscendingNodeIndex] = 2.3;
+        expectedKeplerianElements[trueAnomalyIndex]              = 0.9;
+
+        const Vector cartesianElements
+            = convertKeplerianToCartesianElements(expectedKeplerianElements,
+                                                  earthGravitationalParameter);
+
+        const Vector result
+            = convertCartesianToKeplerianElements(cartesianElements,
+                                                  earthGravitationalParameter);
+
+        for (unsigned int i = 0; i < result.size(); i++)
+        {
+            REQUIRE(result[i] == Catch::Approx(expectedKeplerianElements[i]).epsilon(1.0e-12));
+        }
+    }
+
     SECTION("Test circular, inclined orbit")
     {
         // @TODO: add test case for circular inclined
@@ -357,6 +385,18 @@ TEST_CASE("Convert true anomaly to eccentric anomaly" , "[true-to-eccentric-anom
             REQUIRE(computedEccentricAnomaly
                         == Catch::Approx(expectedEccentricAnomalies[i]).epsilon(1.0e-5));
         }
+    }
+
+    SECTION("Test hyperbolic orbit close to periapsis")
+    {
+        // For small true anomalies, the hyperbolic eccentric anomaly tends to
+        // sqrt((e - 1) / (e + 1)) * trueAnomaly, with a relative error of order trueAnomaly^2.
+        const Real eccentricity = 3.0;
+        const Real trueAnomaly = 1.0e-9;
+        const Real expectedEccentricAnomaly = std::sqrt(0.5) * trueAnomaly;
+
+        REQUIRE(convertTrueAnomalyToHyperbolicEccentricAnomaly(trueAnomaly, eccentricity)
+                    == Catch::Approx(expectedEccentricAnomaly).epsilon(1.0e-14));
     }
 
     // @TODO: find a way to test assert statements
